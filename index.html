@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 드라이브</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f6fa;--card:#fff;--ink:#172438;--sub:#64728a;--line:#d8e0ea;--blue:#1f5eff;--folder:#f2b33d}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111a29;--card:#19253a;--ink:#e8eef8;--sub:#9aa8c0;--line:#2c3b56;--blue:#6f97ff}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans KR',sans-serif}
+main{max-width:900px;margin:auto;padding:20px}
+header,.tools,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{margin:0 auto 0 0;font-size:1.5rem}
+button,input[type=search]{font:inherit;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.tools{margin:18px 0}.tools input{flex:1;min-width:180px}
+#crumbs button{border:0;background:none;padding:4px}
+#list{background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:200px}
+.row{padding:10px 14px;border-bottom:1px solid var(--line)}
+.row .name{flex:1;min-width:160px;text-align:left;border:0;background:none;overflow-wrap:anywhere}
+.folder::before{content:'';display:inline-block;width:18px;height:13px;margin-right:10px;border-radius:2px;background:var(--folder)}
+.meta{color:var(--sub);font-size:.85rem}
+.empty{padding:60px 20px;text-align:center;color:var(--sub)}
+body.drag #list{border:2px dashed var(--blue)}
+#login{text-align:center;padding:20vh 0}
+</style>
+</head>
+<body>
+<main>
+  <section id="login"><h1>내 드라이브</h1><p>파일을 올리고 어디서든 내려받으세요.</p><button class="primary" id="signIn">Google로 로그인</button></section>
+  <section id="app" hidden>
+    <header><h1>내 드라이브</h1><span class="meta" id="usage"></span><button id="signOut">로그아웃</button></header>
+    <div class="tools">
+      <button class="primary" id="upload">파일 업로드</button>
+      <button id="newFolder">새 폴더</button>
+      <input type="search" id="search" placeholder="전체 파일에서 검색">
+      <input type="file" id="picker" multiple hidden>
+    </div>
+    <nav id="crumbs"></nav>
+    <p class="meta" id="status" aria-live="polite"></p>
+    <div id="list"></div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
