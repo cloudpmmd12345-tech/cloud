@@ -49,8 +49,9 @@ function render() {
     const meta = document.createElement("span"); meta.className = "meta";
     meta.textContent = i.folder ? "폴더" : size(i.size);
     row.append(
-      button(i.name, () => i.folder ? open(i.id) : download(i), `name ${i.folder ? "folder" : ""}`),
+      button(i.name, () => i.folder ? open(i.id) : openFile(i), `name ${i.folder ? "folder" : ""}`),
       meta,
+      ...(i.folder ? [] : [button("내려받기", () => download(i))]),
       button("이름 변경", () => rename(i)),
       button("삭제", () => confirm(`'${i.name}'을(를) 영구 삭제할까요?`) && remove(i).catch(fail)));
     return row;
@@ -65,19 +66,69 @@ function render() {
 
 function open(id) { current = id; $("search").value = ""; render(); }
 
+const TYPES = {
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", bmp: "image/bmp", svg: "image/svg+xml",
+  mp4: "video/mp4", webm: "video/webm", mov: "video/mp4", m4v: "video/mp4",
+  mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", ogg: "audio/ogg",
+  pdf: "application/pdf"
+};
+const TEXT = /\.(txt|md|csv|json|js|ts|css|html?|xml|py|java|c|cpp|log|ini|yml|yaml|srt|rules)$/i;
+
+async function load(i, type = "") {
+  const parts = [];
+  for (let n = 0; n < i.chunks; n++) {
+    $("status").textContent = `${i.name} 불러오는 중 ${n + 1}/${i.chunks}`;
+    parts.push((await getDoc(chunkRef(i.id, n))).data().data.toUint8Array());
+  }
+  $("status").textContent = "";
+  return new Blob(parts, { type });
+}
+
 async function download(i) {
   try {
-    const parts = [];
-    for (let n = 0; n < i.chunks; n++) {
-      $("status").textContent = `${i.name} 내려받는 중 ${n + 1}/${i.chunks}`;
-      parts.push((await getDoc(chunkRef(i.id, n))).data().data.toUint8Array());
-    }
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(parts));
+    a.href = URL.createObjectURL(await load(i));
     a.download = i.name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    $("status").textContent = "";
+  } catch (e) { fail(e); }
+}
+
+const viewer = document.createElement("dialog");
+viewer.style.cssText = "width:min(900px,95vw);max-height:92vh;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:14px";
+document.body.append(viewer);
+let viewUrl;
+viewer.onclose = () => { viewer.replaceChildren(); URL.revokeObjectURL(viewUrl); };
+
+async function openFile(i) {
+  const type = TYPES[i.name.split(".").pop().toLowerCase()];
+  if (!type && !TEXT.test(i.name)) return download(i);
+  const owner = uid;
+  try {
+    const blob = await load(i, type);
+    if (uid !== owner || viewer.open) return;
+    let el;
+    if (type) {
+      viewUrl = URL.createObjectURL(blob);
+      const kind = type.split("/")[0];
+      el = document.createElement({ image: "img", video: "video", audio: "audio" }[kind] || "iframe");
+      el.src = viewUrl;
+      if (kind === "video" || kind === "audio") el.controls = el.autoplay = true;
+      el.style.cssText = "display:block;max-width:100%;max-height:72vh;margin:10px auto;border:0";
+      if (kind === "application") el.style.cssText += ";width:100%;height:72vh";
+    } else {
+      const buf = await blob.arrayBuffer();
+      let text;
+      try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf); }
+      catch { text = new TextDecoder("euc-kr").decode(buf); }
+      el = document.createElement("pre");
+      el.textContent = text;
+      el.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;max-height:72vh;overflow:auto";
+    }
+    const title = document.createElement("p");
+    title.textContent = i.name;
+    viewer.replaceChildren(button("닫기", () => viewer.close()), " ", button("내려받기", () => download(i)), title, el);
+    viewer.showModal();
   } catch (e) { fail(e); }
 }
 
