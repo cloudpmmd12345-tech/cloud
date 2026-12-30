@@ -1,5 +1,5 @@
 // Your web app's Firebase configuration
-const firebaseConfig = {
+export const firebaseConfig = {
   apiKey: "AIzaSyBNNtxTtn4ukSNWIxw3hFJGI2HoQGmw_Xg",
   authDomain: "cloud12345-991a1.firebaseapp.com",
   projectId: "cloud12345-991a1",
